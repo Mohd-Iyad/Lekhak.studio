@@ -1,0 +1,5 @@
+[build]
+target-dir = "C:/Users/MOHAMM~1/Desktop/Projects/JUSTWRITE/src-tauri/target"
+
+[target.x86_64-pc-windows-gnu]
+rustflags = ["-C", "link-self-contained=yes"]

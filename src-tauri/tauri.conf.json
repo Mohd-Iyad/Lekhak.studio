@@ -1,0 +1,56 @@
+{
+    "$schema":  "../node_modules/@tauri-apps/cli/config.schema.json",
+    "productName":  "lekhak.studio",
+    "mainBinaryName":  "lekhakstudio",
+    "version":  "0.1.0",
+    "identifier":  "com.lekhakstudio.app",
+    "build":  {
+                  "frontendDist":  "../dist",
+                  "devUrl":  "http://localhost:1420",
+                  "beforeDevCommand":  "pnpm dev",
+                  "beforeBuildCommand":  "pnpm build"
+              },
+    "app":  {
+                "windows":  [
+                                {
+                                    "title":  "lekhak.studio",
+                                    "width":  1280,
+                                    "height":  800,
+                                    "minWidth":  960,
+                                    "minHeight":  620,
+                                    "resizable":  true,
+                                    "fullscreen":  false,
+                                    "decorations":  false,
+                                    "shadow":  true,
+                                    "center":  true,
+                                    "backgroundColor":  "#100f17"
+                                }
+                            ],
+                "security":  {
+                                 "csp":  "default-src \u0027none\u0027; script-src \u0027self\u0027; style-src \u0027self\u0027 \u0027unsafe-inline\u0027; font-src \u0027self\u0027; img-src \u0027self\u0027 data: blob:; connect-src ipc: http://ipc.localhost; base-uri \u0027none\u0027; form-action \u0027none\u0027; frame-src \u0027none\u0027; object-src \u0027none\u0027",
+                                 "devCsp":  "default-src \u0027self\u0027 \u0027unsafe-inline\u0027 \u0027unsafe-eval\u0027 http://localhost:1420 ws://localhost:1420 ipc: http://ipc.localhost data: blob:",
+                                 "dangerousDisableAssetCspModification":  [
+                                                                              "style-src"
+                                                                          ]
+                             }
+            },
+    "bundle":  {
+                   "active":  true,
+                   "targets":  [
+                                   "nsis",
+                                   "msi"
+                               ],
+                   "publisher":  "iyadlabs",
+                   "copyright": "Copyright \u00A9 2026 iyadlabs",
+                   "category":  "Productivity",
+                   "shortDescription":  "A focused writing studio for authors.",
+                   "longDescription":  "A private, offline writing studio for novelists.",
+                   "icon":  [
+                                "icons/32x32.png",
+                                "icons/128x128.png",
+                                "icons/128x128@2x.png",
+                                "icons/icon.icns",
+                                "icons/icon.ico"
+                            ]
+               }
+}

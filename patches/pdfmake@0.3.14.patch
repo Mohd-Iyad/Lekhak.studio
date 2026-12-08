@@ -1,0 +1,123 @@
+diff --git a/build/pdfmake.js b/build/pdfmake.js
+index 7906451..a736c46 100644
+--- a/build/pdfmake.js
++++ b/build/pdfmake.js
+@@ -41221,7 +41221,57 @@ class Renderer {
+       this.pdfDocument._font = inline.font;
+       this.pdfDocument.fontSize(inline.fontSize);
+       let shiftedY = offsetText(y + shiftToBaseline, inline);
+-      this.pdfDocument.text(inline.text, x + inline.x, shiftedY, options);
++      const originalEncode = inline.font.encode;
++      if (/[\u0900-\u097F]/u.test(inline.text)) {
++        inline.font.encode = function (text, features) {
++          const [encodedGlyphs, encodedPositions] = originalEncode.call(this, text, features);
++          const shapedRun = this.layout(text, features);
++          const sourceCodePoints = Array.from(text, character => character.codePointAt(0));
++          const usedSource = new Set();
++          let sourceCursor = 0;
++          const glyphOrder = shapedRun.glyphs.map((glyph, index) => {
++            const codePoints = glyph.codePoints || [];
++            let sourceIndex = -1;
++            for (let candidate = 0; candidate < sourceCodePoints.length; candidate++) {
++              if (sourceCodePoints[candidate] === codePoints[0] && !usedSource.has(candidate)) {
++                let next = candidate;
++                const matches = [];
++                for (const codePoint of codePoints) {
++                  while (next < sourceCodePoints.length && (usedSource.has(next) || sourceCodePoints[next] !== codePoint)) next++;
++                  if (next >= sourceCodePoints.length) break;
++                  matches.push(next++);
++                }
++                if (matches.length === codePoints.length) {
++                  sourceIndex = candidate;
++                  for (const matched of matches) usedSource.add(matched);
++                  sourceCursor = candidate + 1;
++                  break;
++                }
++              }
++            }
++            return { index, sourceIndex: sourceIndex < 0 ? index : sourceIndex };
++          }).sort((left, right) => left.sourceIndex - right.sourceIndex || left.index - right.index);
++          const visualX = [];
++          let penX = 0;
++          for (let index = 0; index < encodedPositions.length; index++) {
++            visualX[index] = penX + (encodedPositions[index].xOffset || 0);
++            penX += encodedPositions[index].xAdvance || 0;
++          }
++          return [
++            glyphOrder.map(item => encodedGlyphs[item.index]),
++            glyphOrder.map((item, orderIndex) => ({
++              ...encodedPositions[item.index],
++              xOffset: 0,
++              xAdvance: (orderIndex + 1 < glyphOrder.length ? visualX[glyphOrder[orderIndex + 1].index] : penX) - visualX[item.index],
++            })),
++          ];
++        };
++      }
++      try {
++        this.pdfDocument.text(inline.text, x + inline.x, shiftedY, options);
++      } finally {
++        inline.font.encode = originalEncode;
++      }
+       if (inline.linkToPage) {
+         this.pdfDocument.ref({
+           Type: 'Action',
+
+diff --git a/src/Renderer.js b/src/Renderer.js
+index 7623f1b..81ead60 100644
+--- a/src/Renderer.js
++++ b/src/Renderer.js
+@@ -194,7 +194,53 @@ class Renderer {
+ 			this.pdfDocument.fontSize(inline.fontSize);
+ 
+ 			let shiftedY = offsetText(y + shiftToBaseline, inline);
+-			this.pdfDocument.text(inline.text, x + inline.x, shiftedY, options);
++			const originalEncode = inline.font.encode;
++			if (/[\u0900-\u097F]/u.test(inline.text)) {
++				inline.font.encode = function (text, features) {
++					const [encodedGlyphs, encodedPositions] = originalEncode.call(this, text, features);
++					const shapedRun = this.layout(text, features);
++					const sourceCodePoints = Array.from(text, character => character.codePointAt(0));
++					const usedSource = new Set();
++					const glyphOrder = shapedRun.glyphs.map((glyph, index) => {
++						const codePoints = glyph.codePoints || [];
++						let sourceIndex = -1;
++						for (let candidate = 0; candidate < sourceCodePoints.length; candidate++) {
++							if (sourceCodePoints[candidate] !== codePoints[0] || usedSource.has(candidate)) continue;
++							let next = candidate;
++							const matches = [];
++							for (const codePoint of codePoints) {
++								while (next < sourceCodePoints.length && (usedSource.has(next) || sourceCodePoints[next] !== codePoint)) next++;
++								if (next >= sourceCodePoints.length) break;
++								matches.push(next++);
++							}
++							if (matches.length !== codePoints.length) continue;
++							sourceIndex = candidate;
++							for (const matched of matches) usedSource.add(matched);
++							break;
++						}
++						return { index, sourceIndex: sourceIndex < 0 ? index : sourceIndex };
++					}).sort((left, right) => left.sourceIndex - right.sourceIndex || left.index - right.index);
++					const visualX = [];
++					let penX = 0;
++					for (let index = 0; index < encodedPositions.length; index++) {
++						visualX[index] = penX + (encodedPositions[index].xOffset || 0);
++						penX += encodedPositions[index].xAdvance || 0;
++					}
++					return [
++						glyphOrder.map(item => encodedGlyphs[item.index]),
++						glyphOrder.map((item, orderIndex) => ({
++							...encodedPositions[item.index],
++							xOffset: 0,
++							xAdvance: (orderIndex + 1 < glyphOrder.length ? visualX[glyphOrder[orderIndex + 1].index] : penX) - visualX[item.index],
++						})),
++					];
++				};
++			}
++			try {
++				this.pdfDocument.text(inline.text, x + inline.x, shiftedY, options);
++			} finally {
++				inline.font.encode = originalEncode;
++			}
+ 
+ 			if (inline.linkToPage) {
+ 				this.pdfDocument.ref({ Type: 'Action', S: 'GoTo', D: [inline.linkToPage, 0, 0] }).end();

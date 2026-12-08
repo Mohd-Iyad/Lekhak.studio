@@ -1,0 +1,51 @@
+# Local dependencies and build output
+node_modules/
+dist/
+src-tauri/target/
+w64devkit/
+.impeccable/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+
+# Local app data, credentials, and editor settings
+.env
+.env.*
+!.env.example
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+*.pem
+*.key
+*.p12
+*.pfx
+.DS_Store
+Thumbs.db
+*.log
+
+# Generated installers, smoke exports, and machine-specific evidence
+/release/
+/design-proposals/
+tests/smoke/last-run-*.json
+tests/smoke/screenshots/
+checkpoints/*/evidence/
+checkpoints/*/screenshots*/
+
+# Internal project-management history and original prompt
+/AGENTS.md
+/CHECKPOINT_LOG.md
+/CURRENT_STATE.md
+/DECISIONS.md
+/DEFECTS.md
+/NEXT_STEPS.md
+/PROJECT_PLAN.md
+/QA_REPORT.md
+/GITHUB_READINESS.md
+/checkpoints/
+/handoff.md
+/Initial_prompt

@@ -1,0 +1,8 @@
+onlyBuiltDependencies:
+  - esbuild
+minimumReleaseAgeExclude:
+  - lucide-react@1.71.0
+allowBuilds:
+  esbuild: true
+patchedDependencies:
+  pdfmake@0.3.14: patches/pdfmake@0.3.14.patch
